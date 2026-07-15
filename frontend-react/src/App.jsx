@@ -6,7 +6,14 @@ import ReportDashboard from './components/ReportDashboard';
 import AnalysisResults from './components/AnalysisResults';
 import './App.css';
 
-const API_BASE = 'http://localhost:8001/api';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8001/api';
+
+// Config to bypass localtunnel warning page
+const axiosConfig = {
+  headers: {
+    'bypass-tunnel-reminder': 'true'
+  }
+};
 
 function App() {
   const [view, setView] = useState('upload'); // 'upload', 'processing', 'results', 'dashboard'
@@ -21,7 +28,7 @@ function App() {
 
   const checkModelStatus = async () => {
     try {
-      const res = await axios.get(`${API_BASE}/health`);
+      const res = await axios.get(`${API_BASE}/health`, axiosConfig);
       setModelStatus({ loading: false, data: res.data });
     } catch (err) {
       setModelStatus({ loading: false, error: 'Backend offline' });
@@ -30,7 +37,7 @@ function App() {
 
   const loadDashboard = async () => {
     try {
-      const res = await axios.get(`${API_BASE}/reports/?limit=50`);
+      const res = await axios.get(`${API_BASE}/reports/?limit=50`, axiosConfig);
       setReports(res.data);
     } catch (err) {
       console.error(err);
@@ -42,7 +49,7 @@ function App() {
     formData.append('file', file);
     setView('processing');
     try {
-      const res = await axios.post(`${API_BASE}/reports/upload?language=${language}`, formData);
+      const res = await axios.post(`${API_BASE}/reports/upload?language=${language}`, formData, axiosConfig);
       const reportId = res.data.id;
       pollReportStatus(reportId);
     } catch (err) {
@@ -62,7 +69,7 @@ function App() {
         return;
       }
       try {
-        const res = await axios.get(`${API_BASE}/reports/${reportId}`);
+        const res = await axios.get(`${API_BASE}/reports/${reportId}`, axiosConfig);
         if (res.data.status === 'done') {
           clearInterval(interval);
           setCurrentReport(res.data);
@@ -81,7 +88,7 @@ function App() {
 
   const openReport = async (reportId) => {
     try {
-      const res = await axios.get(`${API_BASE}/reports/${reportId}`);
+      const res = await axios.get(`${API_BASE}/reports/${reportId}`, axiosConfig);
       setCurrentReport(res.data);
       setView('results');
     } catch (err) {
