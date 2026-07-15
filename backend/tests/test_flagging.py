@@ -48,8 +48,16 @@ def test_flag_metrics_list():
         {"name": "WBC", "value": 6.0, "unit": "10^3/µL", "category": "CBC"},
     ]
     flagged = flag_metrics(metrics)
-    assert flagged[0]["status"] == "critical"
+    # 7.5 is below ref min (12.0) but above critical threshold (7.0) → low
+    assert flagged[0]["status"] == "low"
     assert flagged[1]["status"] == "normal"
+
+
+def test_flag_metrics_critical_hemoglobin_low():
+    metrics = [{"name": "Hemoglobin", "value": 5.0, "unit": "g/dL", "category": "CBC"}]
+    flagged = flag_metrics(metrics)
+    # 5.0 is below critical threshold (7.0) → critical
+    assert flagged[0]["status"] == "critical"
 
 
 def test_compute_overall_risk_urgent():

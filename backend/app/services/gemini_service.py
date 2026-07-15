@@ -1,75 +1,61 @@
 """
-Gemini AI Service — uses Gemini 2.0 Flash for medical report analysis.
-Implements:
-  - Structured JSON output via response_mime_type="application/json"
-  - Exponential backoff retry (3 attempts)
-  - Vision mode for images (base64-encoded)
-  - Minimal API calls: one call per report
+Ollama AI Service — uses a LOCAL model for medical report analysis.
+✅ Zero API limits — runs 100% on your machine
+✅ No internet required after model download
+✅ Supports: llama3.2:3b (fast), llama3.1:8b (better quality), mistral:7b, phi3:mini
+✅ Structured JSON output via Ollama's native format option
+✅ Exponential backoff retry (3 attempts)
+✅ One call per report — efficient
 """
 import asyncio
-import base64
 import json
-import time
 import logging
 from typing import Optional
 
-import google.generativeai as genai
-from google.generativeai.types import GenerationConfig
+import httpx
 
-from app.config import GEMINI_API_KEY, MODEL_NAME, MAX_RETRIES
-from app.schemas.schemas import GeminiAnalysisOutput
+from app.config import OLLAMA_HOST, OLLAMA_MODEL, MAX_RETRIES
+from app.schemas.schemas import GeminiAnalysisOutput  # reusing same schema
 
 logger = logging.getLogger(__name__)
 
-# Configure Gemini
-if GEMINI_API_KEY:
-    genai.configure(api_key=GEMINI_API_KEY)
+SYSTEM_PROMPT = """You are a medical report analysis assistant. Extract structured data from medical reports.
 
+CRITICAL RULES:
+1. Output ONLY valid JSON — no markdown, no code fences, no extra text whatsoever.
+2. Extract EVERY lab value with its numeric value, unit, and reference range if shown.
+3. Write a 2-3 sentence plain-English summary a patient can understand.
+4. Set risk_level: "normal" (all values ok), "monitor" (some off), "urgent" (critical values).
+5. Recommendations = general informational statements only, NOT medical advice.
+6. If a field is missing from the report, use null.
 
-SYSTEM_PROMPT = """You are a medical report analysis assistant. Your job is to extract structured data from medical reports.
-
-RULES:
-1. Output ONLY valid JSON matching the exact schema — no markdown, no extra text.
-2. Extract every lab value you can find with its numeric value, unit, and reference range if shown.
-3. Provide a 2-3 sentence plain-English summary a patient can understand.
-4. Set risk_level: "normal" (all values in range), "monitor" (some values slightly off), "urgent" (critical values).
-5. Recommendations should be general informational statements, NOT medical advice.
-6. Always include a disclaimer.
-7. If a field is not present in the report, use null.
-
-REQUIRED JSON SCHEMA:
+OUTPUT THIS EXACT JSON STRUCTURE (no deviation):
 {
-  "report_type": "string (e.g. CBC, Lipid Panel, Metabolic Panel)",
-  "patient_name": "string or null",
-  "report_date": "YYYY-MM-DD or null",
+  "report_type": "string",
+  "patient_name": null,
+  "report_date": null,
   "summary": "string",
-  "risk_level": "normal | monitor | urgent",
+  "risk_level": "normal",
   "metrics": [
     {
       "name": "string",
-      "value": number,
+      "value": 0.0,
       "unit": "string",
-      "reference_min": number or null,
-      "reference_max": number or null,
-      "status": "normal | low | high | critical",
-      "category": "string (CBC | Lipid | Metabolic | Liver | Thyroid | Vitamins | Other)"
+      "reference_min": null,
+      "reference_max": null,
+      "status": "normal",
+      "category": "string"
     }
   ],
   "recommendations": ["string"],
-  "disclaimer": "This analysis is for informational purposes only and does not constitute medical advice. Please consult a qualified healthcare professional for diagnosis and treatment."
+  "disclaimer": "This analysis is for informational purposes only and does not constitute medical advice. Please consult a qualified healthcare professional."
 }"""
 
+USER_PROMPT_TEMPLATE = """Analyse this medical report and return ONLY valid JSON:
 
-def _build_model() -> genai.GenerativeModel:
-    return genai.GenerativeModel(
-        model_name=MODEL_NAME,
-        generation_config=GenerationConfig(
-            response_mime_type="application/json",
-            temperature=0.1,  # Low temp for factual extraction
-            max_output_tokens=4096,
-        ),
-        system_instruction=SYSTEM_PROMPT,
-    )
+{content}
+
+Remember: output ONLY the JSON object, nothing else."""
 
 
 async def analyse_report(
@@ -78,60 +64,112 @@ async def analyse_report(
     filename: str = "report",
 ) -> GeminiAnalysisOutput:
     """
-    Call Gemini to analyse a medical report.
-    Tries text-based first, falls back to vision if image_bytes provided.
+    Call local Ollama model to analyse a medical report.
+    - text_content: extracted text from PDF/TXT
+    - image_bytes: raw image bytes (for future vision support)
     Retries up to MAX_RETRIES times with exponential backoff.
     """
-    model = _build_model()
-
-    # Build content parts
-    parts = []
-    if text_content and len(text_content.strip()) > 50:
-        parts.append(f"Analyse this medical report:\n\n{text_content[:8000]}")
-    elif image_bytes:
-        parts.append("Analyse this medical report image:")
-        parts.append({
-            "mime_type": _detect_mime(filename),
-            "data": base64.b64encode(image_bytes).decode(),
-        })
-    else:
+    if not text_content and not image_bytes:
         raise ValueError("No content provided for analysis")
+
+    content = text_content[:6000] if text_content else "(Image report — text not available)"
+    prompt = USER_PROMPT_TEMPLATE.format(content=content)
 
     last_error = None
     for attempt in range(MAX_RETRIES):
         try:
-            response = await asyncio.to_thread(model.generate_content, parts)
-            raw_json = response.text.strip()
-
-            # Strip markdown code fences if model includes them
-            if raw_json.startswith("```"):
-                raw_json = raw_json.split("```")[1]
-                if raw_json.startswith("json"):
-                    raw_json = raw_json[4:]
-
-            data = json.loads(raw_json)
-            return GeminiAnalysisOutput(**data)
+            result = await _call_ollama(prompt)
+            parsed = _parse_response(result)
+            return GeminiAnalysisOutput(**parsed)
 
         except json.JSONDecodeError as e:
             logger.warning(f"Attempt {attempt+1}: JSON parse error — {e}")
             last_error = e
+            await asyncio.sleep(1)
+
+        except httpx.ConnectError:
+            raise RuntimeError(
+                "Cannot connect to Ollama. Is it running? Start it with: ollama serve"
+            )
+
         except Exception as e:
-            logger.warning(f"Attempt {attempt+1}: Gemini error — {e}")
+            logger.warning(f"Attempt {attempt+1}: Error — {e}")
             last_error = e
-            if "quota" in str(e).lower() or "rate" in str(e).lower():
-                wait = 2 ** attempt  # 1s, 2s, 4s
-                logger.info(f"Rate limited. Waiting {wait}s...")
-                await asyncio.sleep(wait)
-            else:
-                await asyncio.sleep(1)
+            await asyncio.sleep(2 ** attempt)
 
-    raise RuntimeError(f"Gemini analysis failed after {MAX_RETRIES} attempts: {last_error}")
+    raise RuntimeError(f"Analysis failed after {MAX_RETRIES} attempts: {last_error}")
 
 
-def _detect_mime(filename: str) -> str:
-    fname = filename.lower()
-    if fname.endswith(".png"):
-        return "image/png"
-    elif fname.endswith(".pdf"):
-        return "application/pdf"
-    return "image/jpeg"
+async def _call_ollama(prompt: str) -> str:
+    """Make async HTTP call to local Ollama API."""
+    async with httpx.AsyncClient(timeout=120.0) as client:
+        response = await client.post(
+            f"{OLLAMA_HOST}/api/generate",
+            json={
+                "model": OLLAMA_MODEL,
+                "prompt": prompt,
+                "system": SYSTEM_PROMPT,
+                "stream": False,
+                "format": "json",          # Native JSON mode — forces valid JSON output
+                "options": {
+                    "temperature": 0.1,    # Low temp for factual extraction
+                    "num_predict": 2048,   # Max output tokens
+                    "top_p": 0.9,
+                },
+            },
+        )
+        response.raise_for_status()
+        data = response.json()
+        return data.get("response", "")
+
+
+def _parse_response(raw: str) -> dict:
+    """Parse and validate the model's JSON response."""
+    raw = raw.strip()
+
+    # Strip markdown code fences if model ignores format:json
+    if raw.startswith("```"):
+        lines = raw.split("\n")
+        raw = "\n".join(
+            line for line in lines
+            if not line.strip().startswith("```")
+        )
+
+    data = json.loads(raw)
+
+    # Ensure required top-level fields exist with fallbacks
+    return {
+        "report_type": data.get("report_type", "Medical Report"),
+        "patient_name": data.get("patient_name"),
+        "report_date": data.get("report_date"),
+        "summary": data.get("summary", "Report analysed successfully."),
+        "risk_level": data.get("risk_level", "normal"),
+        "metrics": data.get("metrics", []),
+        "recommendations": data.get("recommendations", []),
+        "disclaimer": data.get(
+            "disclaimer",
+            "This analysis is for informational purposes only. Consult a healthcare professional."
+        ),
+    }
+
+
+async def check_ollama_health() -> dict:
+    """Check if Ollama is running and the model is available."""
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            # Check if Ollama is running
+            r = await client.get(f"{OLLAMA_HOST}/api/tags")
+            r.raise_for_status()
+            models = r.json().get("models", [])
+            available = [m["name"] for m in models]
+            model_ready = any(OLLAMA_MODEL.split(":")[0] in m for m in available)
+            return {
+                "ollama_running": True,
+                "model": OLLAMA_MODEL,
+                "model_ready": model_ready,
+                "available_models": available,
+            }
+    except httpx.ConnectError:
+        return {"ollama_running": False, "model": OLLAMA_MODEL, "model_ready": False}
+    except Exception as e:
+        return {"ollama_running": False, "error": str(e)}

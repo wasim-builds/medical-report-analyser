@@ -3,10 +3,10 @@
 [![CI](https://github.com/wasim-builds/medical-report-analyser/actions/workflows/ci.yml/badge.svg)](https://github.com/wasim-builds/medical-report-analyser/actions)
 [![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-green.svg)](https://fastapi.tiangolo.com)
-[![Gemini](https://img.shields.io/badge/AI-Gemini_2.0_Flash-orange.svg)](https://ai.google.dev)
+[![Ollama](https://img.shields.io/badge/AI-Ollama_Local_LLM-purple.svg)](https://ollama.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-> **Intelligent Medical Report Analyser** powered by Google Gemini 2.0 Flash. Upload PDFs, images, or text reports — get instant plain-English summaries, flagged abnormal values, and health recommendations.
+> **Intelligent Medical Report Analyser** — Upload PDFs, images, or text reports and get instant plain-English summaries, flagged abnormal values, and recommendations. Powered by a **local LLM via Ollama** — no API keys, no rate limits, no data sent to the cloud.
 
 ---
 
@@ -16,40 +16,70 @@
 |---------|---------|
 | 📄 **Multi-format** | PDF, PNG, JPG, TXT |
 | 🔬 **60+ Lab Tests** | CBC, Lipid, Metabolic, Thyroid, Vitamins, Liver |
-| ⚡ **Fast** | Gemini 2.0 Flash — sub-second AI inference |
-| ⚠️ **Smart Flagging** | Pure Python logic — no AI calls for abnormal detection |
+| 🖥️ **100% Local AI** | Ollama LLM — no API limits, no cloud dependency |
+| ⚠️ **Smart Flagging** | Pure Python — 0 AI calls for abnormal detection |
 | 💬 **Plain English** | Patient-friendly summaries |
-| 🔄 **Caching** | MD5-based dedup — same file = zero extra API calls |
-| 🗑️ **Auto-expire** | Reports deleted after 24h (privacy) |
+| 🔄 **MD5 Caching** | Same file = zero repeat AI calls |
+| 🔒 **Private** | Nothing leaves your machine |
 | 🐳 **Docker** | One-command deployment |
 
 ---
 
 ## 🚀 Quick Start
 
-### 1. Get a Gemini API Key (Free)
-Go to [Google AI Studio](https://aistudio.google.com/apikey) → Create API Key → **Free tier: 1500 requests/day**
+### 1. Install Ollama
+```bash
+curl -fsSL https://ollama.com/install.sh | sudo sh
+```
 
-### 2. Clone & Set Up
+### 2. Pull a Model
+```bash
+# Recommended (fast, 2GB RAM)
+ollama pull llama3.2:3b
+
+# Better quality (5GB RAM)
+ollama pull llama3.1:8b
+
+# Tiny (1.5GB RAM)
+ollama pull gemma2:2b
+```
+
+### 3. Clone & Run
 ```bash
 git clone https://github.com/wasim-builds/medical-report-analyser.git
 cd medical-report-analyser/backend
 
-cp .env.example .env
-# Edit .env and add your GEMINI_API_KEY
-
 pip install -r requirements.txt
-```
 
-### 3. Run
-```bash
+# Start Ollama (if not already running)
+ollama serve &
+
+# Start the app
 uvicorn app.main:app --reload
 # Open http://localhost:8000
 ```
 
-### 4. Docker (Alternative)
+### 4. Docker (All-in-one)
 ```bash
-GEMINI_API_KEY=your_key docker compose up
+OLLAMA_MODEL=llama3.2:3b docker compose up
+```
+
+---
+
+## 🧠 Model Selection Guide
+
+| Model | RAM | Speed | Quality | Command |
+|-------|-----|-------|---------|---------|
+| `gemma2:2b` | 1.5 GB | ⚡⚡⚡ | Good | `ollama pull gemma2:2b` |
+| `llama3.2:3b` | 2 GB | ⚡⚡⚡ | Good | `ollama pull llama3.2:3b` |
+| `phi3:mini` | 2 GB | ⚡⚡⚡ | Good | `ollama pull phi3:mini` |
+| `mistral:7b` | 4 GB | ⚡⚡ | Better | `ollama pull mistral:7b` |
+| `llama3.1:8b` | 5 GB | ⚡⚡ | Best | `ollama pull llama3.1:8b` |
+
+Set your model in `.env`:
+```env
+OLLAMA_MODEL=llama3.2:3b
+OLLAMA_HOST=http://localhost:11434
 ```
 
 ---
@@ -57,20 +87,31 @@ GEMINI_API_KEY=your_key docker compose up
 ## 🏗️ Architecture
 
 ```
-Frontend (Vanilla JS SPA)
-    ↓ HTTP/REST
-FastAPI Backend
-    ├── PDF Parser (PyMuPDF)          → Extract text locally
-    ├── Gemini 2.0 Flash              → AI analysis (1 call/report)
-    ├── Flagging Service (pure Python)→ Classify values (0 API calls)
-    └── SQLite (SQLModel)             → Store reports & results
+User uploads PDF/Image/Text
+         ↓
+  FastAPI (async background task)
+         ↓
+  MD5 hash → Cache check → instant if already seen
+         ↓
+  PyMuPDF extracts text locally (fast, no AI)
+         ↓
+  Ollama Local LLM → Structured JSON output
+  (zero API calls, zero rate limits, offline-capable)
+         ↓
+  Pure-Python flagging (60+ WHO reference ranges)
+  (zero AI calls for abnormal detection)
+         ↓
+  SQLite stores Report + Analysis + Metrics
+         ↓
+  Frontend polls every 2s → Renders results
 ```
 
-### Why Gemini 2.0 Flash?
-- ✅ **Free tier**: 1,500 requests/day — users won't hit limits
-- ✅ **Multimodal**: Handles PDFs, images, and text natively
-- ✅ **Fast**: Designed for speed, not depth
-- ✅ **Structured output**: Native JSON mode via `response_mime_type`
+### Why Ollama (Local Model)?
+- ✅ **Zero rate limits** — your hardware, your rules
+- ✅ **Zero API costs** — completely free forever
+- ✅ **Privacy** — no data sent anywhere
+- ✅ **Offline capable** — works without internet after model download
+- ✅ **JSON format mode** — reliable structured output
 
 ---
 
@@ -80,23 +121,20 @@ FastAPI Backend
 medical-report-analyser/
 ├── backend/
 │   ├── app/
-│   │   ├── main.py              # FastAPI app + static file serving
-│   │   ├── config.py            # Env config
+│   │   ├── main.py              # FastAPI + health/model endpoints
+│   │   ├── config.py            # Env config (OLLAMA_HOST, OLLAMA_MODEL)
 │   │   ├── database.py          # SQLite engine
-│   │   ├── models/db.py         # ORM models (Report, Analysis, Metric)
+│   │   ├── models/db.py         # ORM models
 │   │   ├── schemas/schemas.py   # Pydantic schemas
-│   │   ├── routers/reports.py   # API endpoints
+│   │   ├── routers/reports.py   # REST API endpoints
 │   │   └── services/
-│   │       ├── parser.py        # PDF/image/text parser
-│   │       ├── gemini_service.py# AI analysis with retry
-│   │       ├── flagging.py      # Abnormal value classification
+│   │       ├── gemini_service.py # → Ollama local LLM service
+│   │       ├── parser.py         # PDF/text/image parser
+│   │       ├── flagging.py       # Abnormal value classifier (pure Python)
 │   │       └── reference_ranges.py # 60+ lab reference ranges
 │   └── tests/                   # pytest test suite
-├── frontend/
-│   ├── index.html               # SPA
-│   ├── css/styles.css           # Dark medical UI
-│   └── js/app.js                # App controller
-├── .github/workflows/ci.yml     # GitHub Actions
+├── frontend/                    # Vanilla JS SPA
+├── .github/workflows/ci.yml     # GitHub Actions CI
 └── docker-compose.yml
 ```
 
@@ -109,27 +147,26 @@ cd backend
 pytest tests/ -v
 ```
 
-Tests cover:
-- ✅ Flagging logic (all metric states)
-- ✅ Parser (type detection, MD5, encoding)
-- ✅ API endpoints (upload, list, get, delete)
-- ✅ Edge cases (invalid files, oversized uploads)
-
 ---
 
 ## 🌐 Deployment
 
-### Railway (Recommended — Free)
-1. Connect this repo at [railway.app](https://railway.app)
-2. Set `GEMINI_API_KEY` env var
-3. Set root directory to `backend/`
-4. Deploy 🚀
+### With Ollama on same server
+```bash
+ollama serve &
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
 
-### Render
-1. New Web Service → Connect repo
-2. Root dir: `backend/`
-3. Build: `pip install -r requirements.txt`
-4. Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+### Docker Compose (recommended)
+```bash
+OLLAMA_MODEL=llama3.2:3b docker compose up -d
+```
+
+### Remote Ollama server
+```env
+OLLAMA_HOST=http://your-ollama-server:11434
+OLLAMA_MODEL=llama3.1:8b
+```
 
 ---
 
@@ -139,10 +176,4 @@ MediScan AI is for **informational purposes only** and does not constitute medic
 
 ---
 
-## 📄 License
-
-MIT License — see [LICENSE](LICENSE)
-
----
-
-*Built with ❤️ using FastAPI + Gemini 2.0 Flash*
+*Built with ❤️ using FastAPI + Ollama (local LLM — no API limits)*

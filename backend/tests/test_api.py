@@ -4,9 +4,10 @@ from fastapi.testclient import TestClient
 from unittest.mock import AsyncMock, patch
 import os
 
-# Use in-memory SQLite for tests
+# Use in-memory SQLite for tests, point to local Ollama (mocked)
 os.environ["DATABASE_URL"] = "sqlite:///./test_mediscan.db"
-os.environ["GEMINI_API_KEY"] = "test-key"
+os.environ["OLLAMA_MODEL"] = "llama3.2:3b"
+os.environ["OLLAMA_HOST"] = "http://localhost:11434"
 
 from app.main import app
 from app.database import create_db_and_tables

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MediScan AI — Intelligent Medical Report Analyser</title>
-  <meta name="description" content="Upload your medical reports and get instant AI-powered analysis with plain-English summaries, abnormal value detection, and health insights." />
+  <title>MediScan AI — Medical Report Analyser (Local AI)</title>
+  <meta name="description" content="Upload your medical reports and get instant AI-powered analysis with plain-English summaries, abnormal value detection, and health insights. Runs 100% locally — no API limits." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -23,7 +23,10 @@
         <div class="nav-subtitle">Medical Report Analyser</div>
       </div>
     </a>
-    <div class="nav-badge">⚡ Gemini 2.0 Flash</div>
+    <div style="display:flex; align-items:center; gap: 10px;">
+      <div class="nav-badge" id="model-badge" style="cursor:default;">⏳ Loading model...</div>
+      <div class="nav-badge" style="background:rgba(16,185,129,0.1); border-color:rgba(16,185,129,0.3); color:#10b981;">🔒 100% Local</div>
+    </div>
   </nav>
 
   <!-- ── Sidebar ─────────────────────────────────────── -->
@@ -55,7 +58,7 @@
     <section class="view active" id="view-upload">
       <div class="upload-hero">
         <h2>Analyse Your Medical Report</h2>
-        <p>Upload a PDF, image, or text file. Get instant AI-powered insights with flagged abnormal values.</p>
+        <p>Upload a PDF, image, or text file. Get instant insights with flagged abnormal values — powered by a <strong style="color:var(--accent-primary)">local AI model</strong> running on your machine. No API limits, no data sent to the cloud.</p>
       </div>
 
       <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
@@ -89,9 +92,9 @@
           <p>Complex medical jargon translated into clear language anyone can understand.</p>
         </div>
         <div class="feature-card">
-          <span class="feature-icon">⚡</span>
-          <h4>Instant Results</h4>
-          <p>Powered by Gemini 2.0 Flash — the fastest multimodal AI model available.</p>
+          <span class="feature-icon">🖥️</span>
+          <h4>100% Local AI</h4>
+          <p>Powered by Ollama — runs locally on your machine. No API keys, no rate limits, no data sent to cloud.</p>
         </div>
         <div class="feature-card">
           <span class="feature-icon">🔒</span>

@@ -441,6 +441,38 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+// ─── Model Status ─────────────────────────────────────────────────────────────
+
+async function checkModelStatus() {
+  const badge = document.getElementById('model-badge');
+  try {
+    const res = await fetch(`${API_BASE}/health`);
+    const data = await res.json();
+    const ollama = data.ollama || {};
+    const model = data.model || 'unknown';
+    const shortModel = model.split(':')[0]; // e.g. "llama3.2" from "llama3.2:3b"
+
+    if (ollama.ollama_running && ollama.model_ready) {
+      badge.textContent = `✅ ${model}`;
+      badge.style.background = 'rgba(16,185,129,0.1)';
+      badge.style.borderColor = 'rgba(16,185,129,0.3)';
+      badge.style.color = '#10b981';
+    } else if (ollama.ollama_running && !ollama.model_ready) {
+      badge.textContent = `⬇️ Pulling ${shortModel}...`;
+      badge.style.color = 'var(--accent-yellow)';
+      showToast(`⬇️ Model ${model} not found locally. Run: ollama pull ${model}`, 'info', 8000);
+    } else {
+      badge.textContent = '🔴 Ollama offline';
+      badge.style.color = 'var(--accent-red)';
+      showToast('🔴 Ollama is not running. Start with: ollama serve', 'error', 8000);
+    }
+  } catch {
+    badge.textContent = '⚠️ Backend offline';
+    badge.style.color = 'var(--accent-yellow)';
+  }
+}
+
 // ─── Init ─────────────────────────────────────────────────────────────────────
 
 loadSidebarHistory();
+checkModelStatus();
