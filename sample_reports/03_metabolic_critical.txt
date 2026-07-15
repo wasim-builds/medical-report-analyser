@@ -1,0 +1,18 @@
+EMERGENCY LAB REPORT
+PATIENT: Robert Johnson
+AGE: 62
+ADMISSION: ER (Acute)
+
+COMPREHENSIVE METABOLIC PANEL (CMP)
+
+Result      Unit        Ref Range    Flags
+------------------------------------------
+Glucose     450         mg/dL        70-99       [CRITICAL HIGH]
+Sodium      118         mEq/L        136-145     [CRITICAL LOW]
+Potassium   6.8         mEq/L        3.5-5.0     [CRITICAL HIGH]
+Chloride    90          mEq/L        98-107      [LOW]
+Calcium     7.2         mg/dL        8.5-10.5    [LOW]
+Creatinine  2.8         mg/dL        0.6-1.2     [HIGH]
+BUN         45          mg/dL        7-20        [HIGH]
+
+Comments: Patient presents with severe hyperglycemia, hyponatremia, and hyperkalemia. Immediate medical intervention required. Acute kidney injury suspected.

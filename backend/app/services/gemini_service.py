@@ -24,10 +24,11 @@ SYSTEM_PROMPT = """You are a medical report analysis assistant. Extract structur
 CRITICAL RULES:
 1. Output ONLY valid JSON — no markdown, no code fences, no extra text whatsoever.
 2. Extract EVERY lab value with its numeric value, unit, and reference range if shown.
-3. Write a 2-3 sentence plain-English summary a patient can understand.
-4. Set risk_level: "normal" (all values ok), "monitor" (some off), "urgent" (critical values).
-5. Recommendations = general informational statements only, NOT medical advice.
-6. If a field is missing from the report, use null.
+3. If the document is a DOCTOR'S PRESCRIPTION, extract the prescribed medicines into the "medicines" array (name, dosage, frequency, duration).
+4. Write a 2-3 sentence plain-English summary a patient can understand. Translate the summary and recommendations into the requested language (default is English).
+5. Set risk_level: "normal" (all values ok), "monitor" (some off), "urgent" (critical values).
+6. Recommendations = general informational statements only, NOT medical advice.
+7. If a field is missing from the report, use null.
 
 OUTPUT THIS EXACT JSON STRUCTURE (no deviation):
 {
@@ -47,11 +48,20 @@ OUTPUT THIS EXACT JSON STRUCTURE (no deviation):
       "category": "string"
     }
   ],
+  "medicines": [
+    {
+      "name": "string",
+      "dosage": "string",
+      "frequency": "string",
+      "duration": "string"
+    }
+  ],
   "recommendations": ["string"],
   "disclaimer": "This analysis is for informational purposes only and does not constitute medical advice. Please consult a qualified healthcare professional."
 }"""
 
-USER_PROMPT_TEMPLATE = """Analyse this medical report and return ONLY valid JSON:
+USER_PROMPT_TEMPLATE = """Analyse this medical report and return ONLY valid JSON.
+Please translate the 'summary' and 'recommendations' into {language}.
 
 {content}
 
@@ -62,6 +72,7 @@ async def analyse_report(
     text_content: Optional[str] = None,
     image_bytes: Optional[bytes] = None,
     filename: str = "report",
+    language: str = "English",
 ) -> GeminiAnalysisOutput:
     """
     Call local Ollama model to analyse a medical report.
@@ -73,7 +84,7 @@ async def analyse_report(
         raise ValueError("No content provided for analysis")
 
     content = text_content[:6000] if text_content else "(Image report — text not available)"
-    prompt = USER_PROMPT_TEMPLATE.format(content=content)
+    prompt = USER_PROMPT_TEMPLATE.format(content=content, language=language)
 
     last_error = None
     for attempt in range(MAX_RETRIES):
@@ -145,6 +156,7 @@ def _parse_response(raw: str) -> dict:
         "summary": data.get("summary", "Report analysed successfully."),
         "risk_level": data.get("risk_level", "normal"),
         "metrics": data.get("metrics", []),
+        "medicines": data.get("medicines", []),
         "recommendations": data.get("recommendations", []),
         "disclaimer": data.get(
             "disclaimer",

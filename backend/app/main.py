@@ -64,10 +64,10 @@ async def list_models():
     return await check_ollama_health()
 
 
-# Serve frontend static files
-frontend_path = Path(__file__).parent.parent.parent / "frontend"
+# Serve React frontend static files
+frontend_path = Path(__file__).parent.parent.parent / "frontend-react" / "dist"
 if frontend_path.exists():
-    app.mount("/static", StaticFiles(directory=str(frontend_path)), name="static")
+    app.mount("/assets", StaticFiles(directory=str(frontend_path / "assets")), name="assets")
 
     @app.get("/", include_in_schema=False)
     def serve_frontend():

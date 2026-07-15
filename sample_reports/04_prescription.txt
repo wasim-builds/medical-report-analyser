@@ -1,0 +1,24 @@
+DR. SARAH PARKER, MD
+Cardiology Specialist
+123 Health Ave, Medical City
+
+Patient: John Doe
+Date: 16-Jul-2026
+
+Rx:
+1. Lisinopril 10mg
+   Take one tablet daily in the morning for blood pressure control.
+   Duration: 30 days
+
+2. Atorvastatin 20mg
+   Take one tablet at bedtime for cholesterol management.
+   Duration: 90 days
+
+3. Aspirin 81mg
+   Take one tablet daily with food.
+   Duration: Ongoing
+
+Notes:
+Please monitor your blood pressure weekly and return for a follow-up in 3 months. Maintain a low-sodium diet and exercise regularly.
+
+Signature: [Dr. Sarah Parker]

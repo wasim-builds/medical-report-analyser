@@ -1,0 +1,19 @@
+PATIENT: John Doe
+DOB: 12-May-1985
+DATE: 16-Jul-2026
+
+COMPLETE BLOOD COUNT (CBC)
+
+Test                Result      Unit        Reference
+--------------------------------------------------------
+Hemoglobin          15.2        g/dL        13.5 - 17.5
+Hematocrit          45.5        %           41.0 - 50.0
+WBC                 7.2         10^3/µL     4.5 - 11.0
+RBC                 5.1         10^6/µL     4.5 - 5.9
+Platelets           250         10^3/µL     150 - 400
+MCV                 88          fL          80 - 100
+MCH                 30          pg          27 - 33
+Neutrophils         4.5         10^3/µL     1.8 - 7.7
+Lymphocytes         2.1         10^3/µL     1.0 - 4.8
+
+Notes: All values are within normal physiological limits. No abnormalities detected.

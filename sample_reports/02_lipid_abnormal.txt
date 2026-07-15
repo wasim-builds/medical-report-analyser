@@ -1,0 +1,13 @@
+PATIENT: Jane Smith
+DATE: 10-Jul-2026
+REPORT: LIPID PANEL (Fasting)
+
+TEST NAME             VALUE       UNIT      REFERENCE RANGE
+=============================================================
+Total Cholesterol     245         mg/dL     < 200 (Desirable)
+LDL Cholesterol       160         mg/dL     < 100 (Optimal)
+HDL Cholesterol       35          mg/dL     > 40 (Optimal)
+Triglycerides         195         mg/dL     < 150 (Normal)
+
+Risk Assessment: Patient exhibits dyslipidemia with elevated LDL and reduced HDL. 
+Lifestyle modifications and possible statin therapy should be considered.

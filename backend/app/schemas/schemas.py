@@ -25,6 +25,7 @@ class AnalysisResponse(BaseModel):
     summary: str
     risk_level: RiskLevel
     recommendations: List[str]
+    medicines: Optional[List[dict]] = None
     disclaimer: str
     metrics: List[MetricResponse]
     created_at: datetime
@@ -74,4 +75,5 @@ class GeminiAnalysisOutput(BaseModel):
     risk_level: str  # normal | monitor | urgent
     metrics: List[GeminiMetric]
     recommendations: List[str]
+    medicines: Optional[List[dict]] = None
     disclaimer: str

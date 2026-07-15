@@ -57,6 +57,7 @@ class Analysis(SQLModel, table=True):
     report_type: str  # e.g. "CBC", "Lipid Panel", "Comprehensive Metabolic"
     risk_level: RiskLevel = Field(default=RiskLevel.normal)
     recommendations: str  # JSON list stored as string
+    medicines: Optional[str] = None # JSON list of medicines stored as string
     disclaimer: str
     created_at: datetime = Field(default_factory=datetime.utcnow)
 

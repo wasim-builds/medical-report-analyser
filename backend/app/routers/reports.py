@@ -22,7 +22,7 @@ router = APIRouter(prefix="/api/reports", tags=["reports"])
 
 # ─── Background Analysis Task ────────────────────────────────────────────────
 
-async def run_analysis(report_id: str, file_bytes: bytes, filename: str, file_type: str):
+async def run_analysis(report_id: str, file_bytes: bytes, filename: str, file_type: str, language: str = "English"):
     """Background task: parse → AI analyse → flag → store results."""
     from app.database import engine
     with Session(engine) as session:
@@ -51,6 +51,7 @@ async def run_analysis(report_id: str, file_bytes: bytes, filename: str, file_ty
                 text_content=text_content,
                 image_bytes=image_bytes,
                 filename=filename,
+                language=language,
             )
 
             # 3. Enrich metrics with local flagging (pure Python)
@@ -72,6 +73,7 @@ async def run_analysis(report_id: str, file_bytes: bytes, filename: str, file_ty
                 report_type=gemini_result.report_type,
                 risk_level=RiskLevel(final_risk),
                 recommendations=json.dumps(gemini_result.recommendations),
+                medicines=json.dumps(gemini_result.medicines) if gemini_result.medicines else None,
                 disclaimer=gemini_result.disclaimer,
             )
             session.add(analysis)
@@ -110,6 +112,7 @@ async def run_analysis(report_id: str, file_bytes: bytes, filename: str, file_ty
 async def upload_report(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
+    language: str = "English",
     session: Session = Depends(get_session),
 ):
     """Upload a medical report (PDF, image, or text). Analysis runs in the background."""
@@ -149,7 +152,7 @@ async def upload_report(
     session.refresh(report)
 
     # Queue background analysis
-    background_tasks.add_task(run_analysis, report.id, file_bytes, file.filename or "", file_type)
+    background_tasks.add_task(run_analysis, report.id, file_bytes, file.filename or "", file_type, language)
 
     return _build_report_response(report, session)
 
@@ -238,6 +241,13 @@ def _build_report_response(report: Report, session: Session) -> ReportResponse:
             recs = json.loads(analysis_obj.recommendations)
         except Exception:
             recs = [analysis_obj.recommendations]
+            
+        meds = None
+        if analysis_obj.medicines:
+            try:
+                meds = json.loads(analysis_obj.medicines)
+            except Exception:
+                pass
 
         analysis_response = AnalysisResponse(
             id=analysis_obj.id,
@@ -245,6 +255,7 @@ def _build_report_response(report: Report, session: Session) -> ReportResponse:
             summary=analysis_obj.summary,
             risk_level=analysis_obj.risk_level,
             recommendations=recs,
+            medicines=meds,
             disclaimer=analysis_obj.disclaimer,
             metrics=metrics_resp,
             created_at=analysis_obj.created_at,
