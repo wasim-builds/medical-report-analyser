@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediScan AI — Intelligent Medical Report Analyser</title>
+  <meta name="description" content="Upload your medical reports and get instant AI-powered analysis with plain-English summaries, abnormal value detection, and health insights." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+<div class="app-wrapper">
+
+  <!-- ── Navbar ─────────────────────────────────────── -->
+  <nav class="navbar">
+    <a href="#" class="nav-brand" onclick="showView('upload')">
+      <div class="nav-logo">🏥</div>
+      <div>
+        <div class="nav-title">MediScan AI</div>
+        <div class="nav-subtitle">Medical Report Analyser</div>
+      </div>
+    </a>
+    <div class="nav-badge">⚡ Gemini 2.0 Flash</div>
+  </nav>
+
+  <!-- ── Sidebar ─────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="sidebar-section-title">Navigation</div>
+
+    <button class="sidebar-nav-item active" id="nav-upload" onclick="showView('upload')">
+      <span class="nav-icon">⬆️</span> Upload Report
+    </button>
+    <button class="sidebar-nav-item" id="nav-dashboard" onclick="showView('dashboard')">
+      <span class="nav-icon">📊</span> Dashboard
+    </button>
+
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-title">Recent Reports</div>
+
+    <div class="history-list" id="sidebar-history">
+      <div class="empty-state" style="padding: 20px;">
+        <div style="font-size: 2rem; margin-bottom: 8px;">📋</div>
+        <p style="font-size: 0.78rem; color: var(--text-muted);">No reports yet</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── Main Content ────────────────────────────────── -->
+  <main class="main-content">
+
+    <!-- Upload View -->
+    <section class="view active" id="view-upload">
+      <div class="upload-hero">
+        <h2>Analyse Your Medical Report</h2>
+        <p>Upload a PDF, image, or text file. Get instant AI-powered insights with flagged abnormal values.</p>
+      </div>
+
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+        <span class="upload-icon">📄</span>
+        <h3>Drop your report here</h3>
+        <p>or click to browse your files</p>
+        <div class="file-types">
+          <span class="file-type-badge">PDF</span>
+          <span class="file-type-badge">PNG</span>
+          <span class="file-type-badge">JPG</span>
+          <span class="file-type-badge">TXT</span>
+        </div>
+        <p style="margin-top: 16px; font-size: 0.78rem; color: var(--text-muted);">Max 10 MB per file</p>
+      </div>
+      <input type="file" id="file-input" accept=".pdf,.png,.jpg,.jpeg,.txt" />
+
+      <div class="features-grid">
+        <div class="feature-card">
+          <span class="feature-icon">🔬</span>
+          <h4>60+ Lab Tests</h4>
+          <p>CBC, Lipid Panel, Metabolic, Thyroid, Vitamins and more — all recognised automatically.</p>
+        </div>
+        <div class="feature-card">
+          <span class="feature-icon">⚠️</span>
+          <h4>Smart Flagging</h4>
+          <p>Abnormal values highlighted instantly using WHO/NIH reference ranges — no AI calls needed.</p>
+        </div>
+        <div class="feature-card">
+          <span class="feature-icon">💬</span>
+          <h4>Plain English Summary</h4>
+          <p>Complex medical jargon translated into clear language anyone can understand.</p>
+        </div>
+        <div class="feature-card">
+          <span class="feature-icon">⚡</span>
+          <h4>Instant Results</h4>
+          <p>Powered by Gemini 2.0 Flash — the fastest multimodal AI model available.</p>
+        </div>
+        <div class="feature-card">
+          <span class="feature-icon">🔒</span>
+          <h4>Privacy First</h4>
+          <p>Reports auto-deleted after 24 hours. No PHI stored permanently.</p>
+        </div>
+        <div class="feature-card">
+          <span class="feature-icon">📱</span>
+          <h4>PDF &amp; Images</h4>
+          <p>Upload scanned images or digitally generated PDFs — both work perfectly.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Processing View -->
+    <section class="view" id="view-processing">
+      <div class="processing-card">
+        <div class="pulse-ring">🔬</div>
+        <h2 style="margin-bottom: 8px;">Analysing Your Report</h2>
+        <p style="color: var(--text-secondary);" id="processing-filename">Processing...</p>
+
+        <div class="processing-steps">
+          <div class="processing-step active" id="step-upload">
+            <span class="step-icon">📤</span>
+            Uploading document
+          </div>
+          <div class="processing-step" id="step-parse">
+            <span class="step-icon">📝</span>
+            Extracting text content
+          </div>
+          <div class="processing-step" id="step-ai">
+            <span class="step-icon">🤖</span>
+            AI analysis (Gemini 2.0 Flash)
+          </div>
+          <div class="processing-step" id="step-flag">
+            <span class="step-icon">⚠️</span>
+            Flagging abnormal values
+          </div>
+          <div class="processing-step" id="step-done">
+            <span class="step-icon">✅</span>
+            Generating results
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results View -->
+    <section class="view" id="view-results">
+      <div class="results-header">
+        <div class="results-title-block">
+          <h2 id="results-title">Analysis Results</h2>
+          <p id="results-subtitle" style="color: var(--text-secondary); margin-top: 4px;"></p>
+        </div>
+        <div class="results-actions">
+          <span id="results-risk-badge" class="risk-badge normal">✅ Normal</span>
+          <button class="btn btn-secondary" onclick="showView('upload')">⬆️ New Report</button>
+          <button class="btn btn-danger" id="btn-delete" onclick="deleteCurrentReport()">🗑️ Delete</button>
+        </div>
+      </div>
+
+      <!-- Summary -->
+      <div class="summary-card" id="summary-card">
+        <h3>🩺 AI Summary</h3>
+        <div class="summary-text" id="summary-text">—</div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-number" id="stat-total">0</div>
+          <div class="stat-label">Total Metrics</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number" id="stat-normal" style="color: var(--accent-green);">0</div>
+          <div class="stat-label">Normal</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number" id="stat-flagged" style="color: var(--accent-yellow);">0</div>
+          <div class="stat-label">Flagged</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number" id="stat-critical" style="color: var(--accent-critical);">0</div>
+          <div class="stat-label">Critical</div>
+        </div>
+      </div>
+
+      <!-- Metrics Table -->
+      <div class="metrics-section" id="metrics-section">
+        <h3>📊 Lab Values</h3>
+        <div id="metrics-container"></div>
+      </div>
+
+      <!-- Recommendations -->
+      <div class="recommendations-card" id="recommendations-card">
+        <h3>💡 Recommendations</h3>
+        <ul class="recommendation-list" id="recommendations-list"></ul>
+      </div>
+
+      <!-- Disclaimer -->
+      <div class="disclaimer">
+        ⚠️ <span id="disclaimer-text">This analysis is for informational purposes only and does not constitute medical advice. Please consult a qualified healthcare professional for diagnosis and treatment.</span>
+      </div>
+    </section>
+
+    <!-- Dashboard View -->
+    <section class="view" id="view-dashboard">
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <h2>📊 Report Dashboard</h2>
+        <button class="btn btn-primary" onclick="showView('upload')">⬆️ Upload New</button>
+      </div>
+      <div class="reports-grid" id="dashboard-grid">
+        <div class="empty-state">
+          <div class="empty-state-icon">📋</div>
+          <h3>No reports yet</h3>
+          <p>Upload your first medical report to get started</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>

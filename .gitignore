@@ -1,0 +1,17 @@
+.env
+*.db
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+node_modules/
+test_mediscan.db
+test.db
